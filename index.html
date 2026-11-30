@@ -1,0 +1,666 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="Eli makes new thin films reproducible, from the research lab to the production fab, and flags how they could fail before integration.">
+<meta name="robots" content="noindex, nofollow">
+<meta property="og:title" content="Eli · lab to fab">
+<meta property="og:description" content="Eli makes new thin films reproducible, from the research lab to the production fab, and flags how they could fail before integration.">
+<meta property="og:type" content="website">
+<style>*,*::before,*::after{box-sizing:border-box}body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
+<title>Eli</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@300;400;500&family=IBM+Plex+Sans:wght@400;500&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: fixed logo + morphing nav orb; a sticky stage where the valley-of-death hero morphs into a five-step mechanism; then three reading sections (Idea, Product, Team). */
+/* One deliberate look: warm dark ground under a nitrogen-pink plasma glow, for every viewer. */
+:root{
+  --bg:#1B1915; --ground:#25221C; --paper:#2A2620; --ink:#EDE6D8; --muted:#ADA493; --line:#4A443A;
+  --accent:#CFAE73; --fail:#DA8A73; color-scheme:dark;
+  --display:'Jost','Futura','Avenir Next',system-ui,sans-serif;
+  --body:'IBM Plex Sans','Helvetica Neue',Arial,sans-serif;
+  --mono:'IBM Plex Mono',ui-monospace,'SFMono-Regular',Menlo,monospace;
+}
+
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion: reduce){html{scroll-behavior:auto}}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.6}
+a{color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+
+/* Brand, top left */
+.brand{position:absolute;z-index:20;top:calc(env(safe-area-inset-top,0px) + 28px);left:calc(env(safe-area-inset-left,0px) + max(20px,3vw));
+  display:flex;align-items:center;gap:14px;text-decoration:none;color:var(--ink)}
+.brand svg{width:clamp(72px,8vw,116px);height:auto}
+.brand span{font-family:var(--display);font-weight:300;font-size:clamp(60px,7.6vw,108px);letter-spacing:.12em;line-height:1}
+
+/* Morphing nav, top right */
+.nav{position:fixed;z-index:30;top:calc(env(safe-area-inset-top,0px) + 20px);right:calc(env(safe-area-inset-right,0px) + max(16px,2.4vw));
+  width:clamp(124px,14vw,196px);height:clamp(124px,14vw,196px)}
+.orb{position:absolute;inset:0;display:grid;place-items:center;border-radius:50%;cursor:pointer;
+  background:var(--paper);border:1px solid var(--line);color:var(--ink);padding:0;
+  transition:transform .5s cubic-bezier(.2,.7,.2,1),opacity .35s}
+.orb svg{width:68%;height:auto;overflow:visible}
+.orb .cap{position:absolute;bottom:18%;font-family:var(--mono);font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
+.orb .d{animation:hop 2.4s infinite;opacity:.15}
+.orb .d2{animation-delay:.3s}.orb .d3{animation-delay:.6s}.orb .d4{animation-delay:.9s}
+@keyframes hop{0%,100%{opacity:.15}18%,40%{opacity:1}}
+.menu{position:absolute;top:0;right:0;display:flex;flex-direction:column;align-items:flex-end;gap:8px;
+  opacity:0;pointer-events:none;transform:translateY(-6px) scale(.96);transform-origin:top right;transition:opacity .35s,transform .45s cubic-bezier(.2,.7,.2,1)}
+.menu a{display:flex;align-items:baseline;gap:12px;text-decoration:none;white-space:nowrap;
+  background:var(--paper);border:1px solid var(--line);border-radius:999px;padding:10px 24px 12px}
+.menu a b{font-family:var(--display);font-weight:400;font-size:clamp(28px,2.9vw,42px);line-height:1.1}
+.menu a i{font-style:normal;font-family:var(--mono);font-size:12px;letter-spacing:.08em;color:var(--muted)}
+.menu a:hover,.menu a:focus-visible{background:var(--ink);color:var(--bg)}
+.menu a:hover i,.menu a:focus-visible i{color:var(--bg)}
+.nav.open .orb{opacity:0;transform:scale(.55) rotate(-25deg);pointer-events:none}
+.nav.open .menu{opacity:1;pointer-events:auto;transform:none}
+@media (max-width:760px){.nav{width:72px;height:72px}.orb .cap{display:none}.orb svg{width:62%}.menu a b{font-size:26px}}
+
+/* Journey: sticky stage */
+#journey{position:relative;height:640vh}
+.stage{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden}
+#grain{position:absolute;inset:0;width:100%;height:100%;opacity:.55;transition:opacity .8s}
+.stage.steps #grain{opacity:.25}
+#plasma{position:absolute;inset:0;width:100%;height:100%;transition:opacity .8s}
+.stage.steps #plasma{opacity:.5}
+.scene{position:absolute;left:50%;top:42%;width:min(1100px,94vw,calc((53vh - 180px) * 3.57));width:min(1100px,94vw,calc((53svh - 180px) * 3.57));transform:translate(-50%,-50%);
+  transition:left .9s cubic-bezier(.2,.7,.2,1),width .9s cubic-bezier(.2,.7,.2,1),top .9s cubic-bezier(.2,.7,.2,1)}
+.scene svg{display:block;width:100%;height:auto;overflow:visible}
+.stage.steps .scene{left:31%;top:50%;width:min(720px,56vw)}
+.lbl{font-family:var(--mono);font-size:15px;letter-spacing:.06em;fill:var(--muted)}
+.lbl.big{font-size:18px;letter-spacing:.2em;fill:var(--ink)}
+.vtitle{font-family:var(--mono);font-size:17px;letter-spacing:.24em;fill:var(--fail);transition:fill .6s}
+.fail .t{font-family:var(--display);font-weight:500;font-size:21px;fill:var(--fail);transition:fill .5s}
+.fail .ds{font-family:var(--body);font-size:15px;fill:var(--muted);transition:opacity .5s}
+.fail .ld{stroke:var(--line);stroke-width:1.2}
+.fail .mk{fill:var(--bg);stroke:var(--fail);stroke-width:2;transition:stroke .5s,fill .5s}
+.fail.hot .mk{fill:var(--fail)}
+.fail.done .t{fill:var(--muted);text-decoration:line-through}
+.fail.done .ds{opacity:.55}
+.fail.done .mk{stroke:var(--accent);fill:var(--accent)}
+@media (max-width:760px){.fail .ds{display:none}.fail .t{font-size:30px}}
+.ov{opacity:0;transition:opacity .6s}
+.ov.on{opacity:1}
+.ov text{font-family:var(--mono);font-size:15px;fill:var(--muted)}
+.ov .acc{fill:var(--accent)}
+.fall{animation:fall 2.2s infinite cubic-bezier(.5,0,.8,.6)}
+@keyframes fall{0%{transform:translateY(-70px);opacity:0}25%{opacity:1}80%{transform:translateY(0);opacity:1}100%{transform:translateY(0);opacity:0}}
+@media (prefers-reduced-motion: reduce){.fall,.orb .d{animation:none;opacity:1}}
+
+/* Step renders: a dimmed photographic backdrop behind the valley diagram, crossfading per step */
+.shots{position:absolute;inset:0;opacity:0;transition:opacity .9s;pointer-events:none}
+.stage.steps .shots{opacity:1}
+.shot{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transform:scale(1.04);
+  filter:saturate(.9) brightness(.7);transition:opacity 1s ease,transform 7s ease-out}
+.shot.on{opacity:.9;transform:scale(1)}
+/* darken where the diagram and the text sit so the backdrop never competes */
+.shots::after{content:"";position:absolute;inset:0;
+  background:radial-gradient(ellipse 48% 55% at 31% 50%,rgba(27,25,21,.62) 0,rgba(27,25,21,.25) 70%,rgba(27,25,21,.1) 100%),
+             linear-gradient(to left,rgba(27,25,21,.85) 0,rgba(27,25,21,.5) 36%,rgba(27,25,21,0) 60%),
+             linear-gradient(to top,rgba(27,25,21,.7) 0,rgba(27,25,21,0) 25%)}
+.stage.steps #plasma,.stage.steps #grain{opacity:0}
+.stage.steps .scene{width:min(780px,54vw);left:30%}
+.shot-tag{position:absolute;left:max(20px,3vw);bottom:calc(env(safe-area-inset-bottom,0px) + 20px);z-index:3;opacity:0;transition:opacity .6s;
+  font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:rgba(237,230,216,.6);background:rgba(27,25,21,.55);border-radius:999px;padding:4px 10px}
+.stage.steps .shot-tag{opacity:1}
+@media (prefers-reduced-motion: reduce){.shot{transition:opacity .4s;transform:none}.shot.on{transform:none}}
+@media (max-width:760px), (orientation:portrait) and (max-width:1100px){
+  .stage.steps .scene{left:50%;top:32%;width:86vw}
+  .shots::after{background:linear-gradient(to top,rgba(27,25,21,.92) 0,rgba(27,25,21,.65) 45%,rgba(27,25,21,.3) 100%)}
+  .shot-tag{display:none}
+}
+
+@media (orientation:portrait) and (min-width:761px) and (max-width:1100px){
+  .stage .step h2{font-size:44px}.stage .step p{font-size:21px;max-width:46ch}.stage .steplist{min-height:300px}
+  .stage.steps .scene{top:30%;width:84vw}
+}
+
+/* Stills: lab and office */
+.still{margin:0 0 56px}
+.still img{display:block;width:100%;height:auto;aspect-ratio:21/9;object-fit:cover;border-radius:6px;background:var(--paper)}
+.still figcaption{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-top:12px;font-family:var(--mono);font-size:12px;letter-spacing:.08em;color:var(--muted)}
+.still figcaption b{font-weight:500;color:var(--ink);letter-spacing:.04em}
+@media (max-width:760px){.still img{aspect-ratio:4/3}}
+
+/* rendered hero */
+.hero{position:relative;height:clamp(560px,100vh,1100px);height:clamp(560px,100svh,1100px);overflow:hidden;background:#1b1915}
+.hero img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:62% 55%;transform-origin:70% 70%;animation:drift 24s ease-in-out infinite alternate}
+@keyframes drift{from{transform:scale(1)}to{transform:scale(1.045)}}
+.hero-pin{position:absolute;inset:0;overflow:hidden}
+.hero-pin::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(to bottom,rgba(27,25,21,.55),rgba(27,25,21,0) 24%),linear-gradient(to top,var(--bg) 0,rgba(27,25,21,0) 16%)}
+.hero-copy{position:absolute;z-index:2;right:max(24px,6vw);top:19%;width:min(560px,38vw)}
+.hero-copy h1{margin:0;font-family:var(--display);font-weight:300;font-size:clamp(34px,4.2vw,64px);line-height:1.06;text-wrap:balance;color:#EDE6D8}
+.hero-copy p{margin:18px 0 0;font-family:var(--display);font-weight:300;font-size:clamp(22px,2.2vw,34px);color:#CFAE73}
+.render-tag{position:absolute;z-index:2;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(env(safe-area-inset-bottom,0px) + 14px);font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:rgba(237,230,216,.7);background:rgba(27,25,21,.55);border-radius:999px;padding:4px 10px}
+@media (prefers-reduced-motion: reduce){.hero img{animation:none}}
+/* Fly-in: scroll scrubs a pre-rendered camera move; the hero pins until the camera lands */
+.hero-vid{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .35s}
+.hero.fly{height:260vh;height:260svh;overflow:visible}
+.hero.fly .hero-pin{position:sticky;top:0;height:100vh;height:100svh}
+.hero.fly img{animation:none}
+.hero.fly.painted .hero-vid{opacity:1}
+.hero.fly .hero-copy,.hero.fly .render-tag{opacity:var(--copy,0);transform:translateY(calc((1 - var(--copy,0)) * 18px))}
+@media (max-width:760px){.hero.fly{height:220vh;height:220svh}}
+@media (max-width:760px){
+  .hero{height:clamp(560px,92vh,900px);height:clamp(560px,92svh,900px)}
+  .hero img{object-position:58% 60%}
+  .hero-pin::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(to top,rgba(27,25,21,.92) 0,rgba(27,25,21,.55) 34%,rgba(27,25,21,0) 60%)}
+  .hero-copy{left:max(16px,env(safe-area-inset-left,0px));right:max(16px,env(safe-area-inset-right,0px));top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 56px);width:auto}
+}
+.copy-hero{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 5vh);text-align:center;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));transition:opacity .6s,transform .6s}
+.copy-hero .h1{margin:0 auto;max-width:22ch;font-family:var(--display);font-weight:300;font-size:clamp(28px,3.6vw,50px);line-height:1.12;text-wrap:balance}
+.copy-hero p{margin:12px 0 0;font-family:var(--mono);font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
+.stage.steps .copy-hero{opacity:0;transform:translateY(16px);pointer-events:none}
+
+.panel{position:absolute;right:max(28px,4vw);top:50%;transform:translateY(-50%);width:min(520px,38vw);opacity:0;transition:opacity .6s}
+.stage.steps .panel{opacity:1}
+.rail{display:flex;gap:6px;margin-bottom:22px}
+.rail span{flex:1;height:2px;background:var(--line);transition:background .4s}
+.rail span.on{background:var(--ink)}
+.steplist{position:relative;min-height:400px}
+.step{position:absolute;inset:0 0 auto 0;opacity:0;transform:translateY(10px);transition:opacity .5s,transform .5s}
+.step.on{opacity:1;transform:none}
+.step .n{font-family:var(--mono);font-size:13px;letter-spacing:.16em;color:var(--muted)}
+.step h2{margin:10px 0 16px;font-family:var(--display);font-weight:400;font-size:clamp(36px,3.6vw,56px);line-height:1.05;text-wrap:balance}
+.step p{margin:0;color:var(--ink);font-size:clamp(18px,1.55vw,23px);line-height:1.5;max-width:34ch}
+.step .tag{display:inline-block;margin-top:20px;font-family:var(--mono);font-size:14px;letter-spacing:.06em;color:var(--accent)}
+
+@media (max-width:760px), (orientation:portrait) and (max-width:1100px){
+  .panel{left:max(16px,env(safe-area-inset-left,0px));right:max(16px,env(safe-area-inset-right,0px));top:auto;
+    bottom:calc(env(safe-area-inset-bottom,0px) + 4vh);transform:none;width:auto}
+  .steplist{min-height:270px}
+  .step h2{font-size:30px}
+  .step p{font-size:17px}
+}
+
+/* Reading sections */
+.wrap{max-width:1180px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.sec{border-top:1px solid var(--line);padding-block:clamp(72px,10vw,132px)}
+.sec-head{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:32px;align-items:end;margin-bottom:56px}
+.sec-head h2{margin:0;font-family:var(--display);font-weight:300;font-size:clamp(48px,7vw,104px);line-height:.95;letter-spacing:.02em}
+.sec-head p{margin:0;font-family:var(--display);font-weight:300;font-size:clamp(22px,2.2vw,30px);line-height:1.3;max-width:28ch;text-wrap:balance}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:32px}
+.cols > *{min-width:0}
+.kicker{font-family:var(--display);font-weight:400;font-size:clamp(22px,2vw,28px);line-height:1.2;color:var(--ink);margin:0}
+.prose p{margin:0 0 18px;max-width:62ch}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px;margin-top:56px}
+.grid3 > div{border-top:1px solid var(--ink);padding-top:16px;min-width:0}
+.grid3 h3,.list h3{margin:0 0 8px;font-family:var(--display);font-weight:400;font-size:22px;line-height:1.2}
+.grid3 p,.list p{margin:0;color:var(--muted);font-size:15px}
+.list{display:grid;gap:0}
+.list > div{display:grid;grid-template-columns:44px minmax(0,1fr);gap:16px;padding-block:18px;border-bottom:1px solid var(--line)}
+.list .ix{font-family:var(--mono);font-size:12px;color:var(--muted);padding-top:6px}
+.deliver{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 28px}
+.deliver li{padding:14px 0;border-bottom:1px solid var(--line);font-family:var(--display);font-size:20px}
+.deliver li span{display:block;font-family:var(--body);font-size:14px;color:var(--muted);margin-top:2px}
+.block{margin-top:64px}
+.track{list-style:none;margin:56px 0 0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:28px;position:relative}
+.track li:not(:last-child)::after{content:"";position:absolute;top:9px;left:24px;right:-24px;height:2px;background:linear-gradient(to right,var(--line),var(--accent))}
+.track li{position:relative;padding-top:40px;min-width:0}
+.track .node{position:absolute;top:0;left:0;width:20px;height:20px;border-radius:50%;background:var(--bg);border:2px solid var(--accent)}
+.track li:last-child .node{background:var(--accent)}
+.track .end{position:absolute;top:-30px;left:0;font-size:14px;color:var(--muted);white-space:nowrap}
+.track h3{margin:0 0 8px;font-family:var(--display);font-weight:400;font-size:22px;line-height:1.2}
+.track p{margin:0;color:var(--muted);font-size:15px}
+@media (max-width:760px){
+  .track{grid-template-columns:minmax(0,1fr);gap:24px}
+  .track{margin-top:32px}
+  .track li:not(:last-child)::after{display:none}
+  .track::before{content:"";position:absolute;left:9px;top:10px;bottom:10px;width:2px;background:linear-gradient(to bottom,var(--line),var(--accent))}
+  .track li{padding:0 0 0 40px}
+  .track .end{position:static;display:block;margin-bottom:4px}
+}
+.focus{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+.focus span{border:1px solid var(--line);border-radius:999px;padding:6px 14px;font-size:14px}
+.focus span.lead{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.person{display:block}
+.person h3{margin:0;font-family:var(--display);font-weight:400;font-size:clamp(30px,3vw,40px)}
+.person .role{font-family:var(--mono);font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-top:6px}
+.person ul{margin:0;padding:0;list-style:none}
+.person li{padding:12px 0;border-bottom:1px solid var(--line)}
+.contact{margin-top:64px;display:flex;flex-wrap:wrap;gap:16px 40px;align-items:baseline}
+.contact .who{color:var(--muted);font-size:16px;margin:10px 0 2px}
+.contact .addr{font-family:var(--display);font-size:clamp(24px,3vw,36px);user-select:all}
+footer{border-top:1px solid var(--line);padding-block:28px;font-family:var(--mono);font-size:12px;color:var(--muted)}
+footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
+@media (max-width:760px){
+  .sec-head,.cols,.person{grid-template-columns:minmax(0,1fr)}
+  .grid3,.deliver{grid-template-columns:minmax(0,1fr)}
+}
+</style>
+</head>
+<body>
+
+
+<nav class="nav" id="nav" aria-label="Main">
+  <button class="orb" id="orb" type="button" aria-expanded="false" aria-controls="menu">
+    <svg viewBox="0 0 120 120" aria-hidden="true"><path d="M8 82H26 M28 82H48 M72 82H86 M88 82H112" stroke="currentColor" stroke-width="4"/><circle class="d" cx="44" cy="47" r="3" fill="currentColor"/><circle class="d d2" cx="63" cy="38" r="3.6" fill="currentColor"/><circle class="d d3" cx="82" cy="55" r="4.2" fill="currentColor"/><circle class="d d4" cx="92" cy="76" r="4.8" fill="currentColor"/></svg>
+    <span class="cap">Menu</span>
+  </button>
+  <div class="menu" id="menu">
+    <a href="#idea"><b>Idea</b><i>the thesis</i></a>
+    <a href="#product"><b>Product</b><i>what we deliver</i></a>
+    <a href="#team"><b>Team</b><i>who builds it</i></a>
+  </div>
+</nav>
+<section class="hero" id="hero" aria-label="Eli">
+ <div class="hero-pin">
+<a class="brand" href="#top" aria-label="Eli, back to top" id="top">
+  <svg viewBox="0 0 120 120" aria-hidden="true"><path d="M8 79.5H26 M27.5 79.5H48 M72 79.5H86 M87.5 79.5H112" stroke="currentColor" stroke-width="3"/><circle cx="44" cy="45" r="1.6" fill="currentColor"/><circle cx="63.2" cy="36.4" r="2.2" fill="currentColor"/><circle cx="82.4" cy="53.6" r="2.7" fill="currentColor"/><circle cx="92" cy="75" r="3.3" fill="currentColor"/></svg>
+  <span>eli</span>
+</a>
+  <picture>
+    <source media="(max-width: 900px)" srcset="hero-1280.jpg">
+    <img src="hero-2560.jpg" width="2560" height="1440" alt="A wafer with a thin film catching a pink plasma glow as atoms stream down onto it" fetchpriority="high">
+  </picture>
+  <video class="hero-vid" muted playsinline preload="none" aria-hidden="true"></video>
+  <div class="hero-copy">
+    <h1>Great materials die between the lab and the fab.</h1>
+    <p>Eli makes them reproducible, from lab to fab.</p>
+  </div>
+ </div>
+</section>
+
+<section id="journey" aria-label="How Eli carries a material from lab to fab">
+  <div class="stage" id="stage">
+    <canvas id="grain" aria-hidden="true"></canvas>
+    <canvas id="plasma" aria-hidden="true"></canvas>
+    <div class="shots" id="shots">
+      <img class="shot" src="step1-1280.jpg" srcset="step1-1280.jpg 1280w, step1-2560.jpg 2560w" sizes="100vw" width="2560" height="1440" alt="Columnar grains growing as atoms arrive on a substrate" loading="lazy" decoding="async">
+      <img class="shot" src="step2-1280.jpg" srcset="step2-1280.jpg 1280w, step2-2560.jpg 2560w" sizes="100vw" width="2560" height="1440" alt="A process chamber viewport glowing with plasma" loading="lazy" decoding="async">
+      <img class="shot" src="step3-1280.jpg" srcset="step3-1280.jpg 1280w, step3-2560.jpg 2560w" sizes="100vw" width="2560" height="1440" alt="Probe needles landing on the pads of a test device" loading="lazy" decoding="async">
+      <img class="shot" src="step4-1280.jpg" srcset="step4-1280.jpg 1280w, step4-2560.jpg 2560w" sizes="100vw" width="2560" height="1440" alt="A coated wafer under inspection" loading="lazy" decoding="async">
+      <img class="shot" src="step5-1280.jpg" srcset="step5-1280.jpg 1280w, step5-2560.jpg 2560w" sizes="100vw" width="2560" height="1440" alt="A layered device stack" loading="lazy" decoding="async">
+    </div>
+    <div class="scene">
+      <svg id="scene" viewBox="0 0 1000 560" role="img" aria-label="A material leaves the lab, the valley of death sits between lab and fab, and Eli carries the material across to the fab">
+        <defs>
+          <linearGradient id="gfH" x1="0" x2="1" y1="0" y2="0"><stop offset="0" style="stop-color:var(--ground);stop-opacity:0"/><stop offset=".14" style="stop-color:var(--ground);stop-opacity:1"/><stop offset=".86" style="stop-color:var(--ground);stop-opacity:1"/><stop offset="1" style="stop-color:var(--ground);stop-opacity:0"/></linearGradient>
+          <linearGradient id="gfV" x1="0" x2="0" y1="0" y2="1"><stop offset=".55" stop-color="#fff"/><stop offset="1" stop-color="#000"/></linearGradient>
+          <mask id="gfM" maskUnits="userSpaceOnUse" x="0" y="0" width="1000" height="560"><rect width="1000" height="560" fill="url(#gfV)"/></mask>
+        </defs>
+        <path id="groundFill" fill="url(#gfH)" mask="url(#gfM)"/>
+        <path id="contour" fill="none" stroke="var(--ink)" stroke-width="2"/>
+        <text class="lbl big" x="40" y="272">LAB</text>
+        <text class="lbl" x="40" y="250">research result</text>
+        <text class="lbl big" x="960" y="272" text-anchor="end">FAB</text>
+        <text class="lbl" x="960" y="250" text-anchor="end">production line</text>
+        <text id="vtitle" class="vtitle" x="500" y="514" text-anchor="middle">THE VALLEY OF DEATH</text>
+        <g id="fails"></g>
+        <g id="fabfilm">
+          <rect x="732" y="292" width="66" height="6" fill="var(--accent)" opacity="0"/>
+          <rect x="802" y="292" width="72" height="6" fill="var(--accent)" opacity="0"/>
+          <rect x="878" y="292" width="78" height="6" fill="var(--accent)" opacity="0"/>
+        </g>
+        <path id="route" d="M300 292 Q500 40 700 292" fill="none" stroke="var(--accent)" stroke-width="2.5"/>
+        <text id="routeLbl" class="lbl" x="500" y="150" text-anchor="middle" fill="var(--accent)" style="fill:var(--accent);letter-spacing:.24em">ELI</text>
+        <g id="atoms"></g>
+        <!-- Step overlays, drawn under the route -->
+        <g class="ov" data-s="0">
+          <path d="M430 284 H468 M472 284 H518 M522 284 H570" stroke="var(--ink)" stroke-width="3"/>
+          <circle class="fall" cx="448" cy="270" r="4" fill="var(--ink)"/>
+          <circle class="fall" cx="478" cy="270" r="3.4" fill="var(--ink)" style="animation-delay:.4s"/>
+          <circle class="fall" cx="503" cy="270" r="4.6" fill="var(--accent)" style="animation-delay:.9s"/>
+          <circle class="fall" cx="530" cy="270" r="3.6" fill="var(--ink)" style="animation-delay:1.3s"/>
+          <circle class="fall" cx="556" cy="270" r="4" fill="var(--ink)" style="animation-delay:1.7s"/>
+          <text x="500" y="206" text-anchor="middle">new film</text>
+        </g>
+        <g class="ov" data-s="1">
+          <rect x="452" y="214" width="110" height="6" fill="var(--ink)"/>
+          <rect x="452" y="240" width="110" height="6" fill="var(--ink)"/>
+          <rect x="452" y="266" width="110" height="6" fill="var(--ink)"/>
+          <text x="440" y="222" text-anchor="end">tool A</text>
+          <text x="440" y="248" text-anchor="end">tool B</text>
+          <text x="440" y="274" text-anchor="end">tool C</text>
+          <text class="acc" x="574" y="248">same film</text>
+        </g>
+        <g class="ov" data-s="2">
+          <rect x="440" y="272" width="120" height="7" fill="var(--ink)"/>
+          <rect x="440" y="262" width="120" height="10" fill="var(--accent)"/>
+          <rect x="476" y="253" width="48" height="9" fill="var(--ink)"/>
+          <path d="M500 196 V250" stroke="var(--ink)" stroke-width="2"/>
+          <circle cx="500" cy="250" r="3" fill="var(--ink)"/>
+          <text x="500" y="186" text-anchor="middle">measured on device</text>
+        </g>
+        <g class="ov" data-s="3">
+          <rect x="440" y="262" width="44" height="10" fill="var(--accent)"/>
+          <rect x="516" y="262" width="44" height="10" fill="var(--accent)"/>
+          <path d="M490 267 H508 M502 261 L509 267 L502 273" stroke="var(--ink)" stroke-width="2" fill="none"/>
+          <text x="462" y="250" text-anchor="middle">your lab</text>
+          <text x="538" y="250" text-anchor="middle">your fab</text>
+        </g>
+        <g class="ov" data-s="4">
+          <rect x="440" y="214" width="120" height="14" fill="var(--paper)" stroke="var(--ink)" stroke-width="1.2"/>
+          <rect x="440" y="230" width="120" height="10" fill="var(--accent)"/>
+          <rect x="440" y="242" width="120" height="16" fill="var(--paper)" stroke="var(--ink)" stroke-width="1.2"/>
+          <rect x="440" y="260" width="120" height="20" fill="var(--ink)"/>
+          <path d="M440 241 H560" stroke="var(--fail)" stroke-width="3"/>
+          <circle cx="576" cy="241" r="9" fill="var(--fail)"/>
+          <text x="576" y="246" text-anchor="middle" style="fill:var(--bg);font-size:13px">!</text>
+          <text x="500" y="202" text-anchor="middle">risk flagged early</text>
+        </g>
+      </svg>
+    </div>
+
+    <div class="copy-hero">
+      <h2 class="h1">Between the lab and the fab lies the valley of death.</h2>
+    </div>
+
+    <div class="panel" aria-live="polite">
+      <div class="rail" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div>
+      <div class="steplist">
+        <article class="step"><div class="n">Step 1 of 5</div><h2>Create</h2>
+          <p>We start from one limit in one device and develop the film that moves it.</p>
+          <span class="tag">Built for the device.</span></article>
+        <article class="step"><div class="n">Step 2 of 5</div><h2>Reproduce</h2>
+          <p>The same film properties and the same device result, run after run, within a tolerance we agree with you.</p>
+          <span class="tag">Once is a paper. Every run is a product.</span></article>
+        <article class="step"><div class="n">Step 3 of 5</div><h2>Prove</h2>
+          <p>A film is proven only inside the device it is for, so that is where we measure it.</p>
+          <span class="tag">Judged by the device.</span></article>
+        <article class="step"><div class="n">Step 4 of 5</div><h2>Transfer</h2>
+          <p>Reproduced on a new tool, in a new cleanroom: the same film, the same result on the device.</p>
+          <span class="tag">Reproducible beyond our lab.</span></article>
+        <article class="step"><div class="n">Step 5 of 5</div><h2>Predict and integrate</h2>
+          <p>Before the film enters your flow, we tell you how it is likely to fail and what to check, so problems surface before integration, not after.</p>
+          <span class="tag">The valley, crossed.</span></article>
+      </div>
+    </div>
+  </div>
+</section>
+
+<main>
+  <section class="sec" id="idea">
+    <div class="wrap">
+      <div class="sec-head"><h2>Idea</h2><p>New materials are how devices get better. Most of them never reach production.</p></div>
+      <div class="cols">
+        <p class="kicker">The thesis</p>
+        <div class="prose">
+          <p>A film that works in a research lab often fails on the way to the fab. It loses its properties on a different tool. It does not hold up at wafer scale. Runs drift from one batch to the next. The next lab cannot reproduce it. That stretch is the valley of death, and it is where most promising materials stop.</p>
+          <p>Eli is a materials company built to cross it, and reproducibility is how. We create films that move a specific device limit, make them reproducible on every run and every tool, and flag how they could fail before they reach your production flow.</p>
+        </div>
+      </div>
+      <div class="block">
+        <p class="kicker">What reproducible means</p>
+        <p class="prose" style="max-width:62ch;margin:16px 0 0">The same film properties and the same device result, within a tolerance we agree with you, at every scale a film has to survive.</p>
+        <ol class="track">
+          <li><span class="node" aria-hidden="true"></span><span class="end">Our lab</span><h3>Run to run</h3><p>Today's film matches yesterday's.</p></li>
+          <li><span class="node" aria-hidden="true"></span><h3>Wafer to wafer</h3><p>Every wafer in a lot, across the full wafer.</p></li>
+          <li><span class="node" aria-hidden="true"></span><h3>Tool to tool</h3><p>A different chamber gives the same film.</p></li>
+          <li><span class="node" aria-hidden="true"></span><span class="end">Your fab</span><h3>Lab to fab</h3><p>Your cleanroom gets the same device result we did.</p></li>
+        </ol>
+      </div>
+      <div class="grid3">
+        <div><h3>Start from the device</h3><p>Every film begins with one limit in one device, and is judged by that device.</p></div>
+        <div><h3>Drop in, don't replace</h3><p>Fabs adopt what fits the flow they already run. Our films are built to slot into existing processes.</p></div>
+        <div><h3>Reproducible or it isn't real</h3><p>A result that only happens once is a paper. A result that happens on every tool is a product.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" id="product">
+    <div class="wrap">
+      <div class="sec-head"><h2>Product</h2><p>A film your device needs, and everything your fab needs to make it.</p></div>
+      <div class="cols">
+        <p class="kicker">What you receive</p>
+        <ul class="deliver">
+          <li>The film<span>Developed for your device limit.</span></li>
+          <li>Proof of reproducibility<span>The same properties and device result across runs, wafers and tools, with the tolerances.</span></li>
+          <li>A process your fab can run<span>Documented so it holds beyond our lab.</span></li>
+          <li>Integration risk report<span>How the film is likely to fail, and what to check, before it enters your flow.</span></li>
+        </ul>
+      </div>
+      <div class="block">
+        <p class="kicker">How it runs</p>
+        <ol class="track">
+          <li><span class="node" aria-hidden="true"></span><span class="end">Your device</span><h3>Define the limit</h3><p>We agree on the device property to move and how it is measured.</p></li>
+          <li><span class="node" aria-hidden="true"></span><h3>Develop the film</h3><p>We develop the film against that limit.</p></li>
+          <li><span class="node" aria-hidden="true"></span><h3>Prove it on the device</h3><p>Devices show the gain is real and reproducible.</p></li>
+          <li><span class="node" aria-hidden="true"></span><span class="end">Your fab</span><h3>Transfer to your fab</h3><p>The film runs on your tools and is accepted on your devices.</p></li>
+        </ol>
+      </div>
+      <div class="cols block">
+        <p class="kicker">Where it applies</p>
+        <div>
+          <p class="prose" style="margin:0;max-width:62ch">Wherever a device is limited by a film.</p>
+          <div class="focus"><span>Quantum</span><span>Power electronics</span><span>RF</span><span>MEMS</span><span>Photonics</span><span>Specialty fabs</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" id="team">
+    <div class="wrap">
+      <div class="sec-head"><h2>Team</h2><p>Built by people who have carried films across the valley by hand.</p></div>
+      <figure class="still">
+        <img src="lab-1280.jpg" srcset="lab-1280.jpg 1280w, lab-2560.jpg 2560w" sizes="(max-width:1212px) 100vw, 1180px" width="2560" height="1440" alt="A row of process tools in a cleanroom bay, each with a touchscreen and a viewport glowing pink" loading="lazy" decoding="async">
+        <figcaption><span><b>The lab</b> · where films are made, measured and made again</span></figcaption>
+      </figure>
+      <div class="person">
+        <div><h3>Yinzhen Neil Wang</h3><div class="role">Founder</div></div>
+      </div>
+      <div class="contact">
+        <p class="kicker">Contact</p>
+        <div class="who">Yinzhen Neil Wang</div><a class="addr" href="mailto:wangyinzhen57@gmail.com">wangyinzhen57@gmail.com</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer><div class="wrap"><span>eli · lab to fab</span><span>© 2026 Eli</span></div></footer>
+
+<script>
+/* Fly-in hero. Set the clip paths once the Blender renders exist; with null paths the hero stays a still.
+   Ported from the scroll-world engine: blob-loaded clip (always seekable), rAF-smoothed scroll->time,
+   coalesced seeks, still kept as poster until the first frame paints, iOS priming on first touch,
+   phone clip on narrow/portrait screens, reduced motion falls back to the still. */
+var FLYIN = { desktop: null, mobile: null, posterDesktop: null, posterMobile: null };
+(function(){
+  var hero = document.getElementById('hero'); if (!hero) return;
+  var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var phone = window.matchMedia('(max-width:760px), (orientation:portrait) and (max-width:1100px)').matches;
+  var src = phone ? (FLYIN.mobile || FLYIN.desktop) : FLYIN.desktop;
+  if (!src || reduce) return;
+  var vid = hero.querySelector('.hero-vid'), img = hero.querySelector('picture img'), source = hero.querySelector('picture source');
+  var poster = phone ? (FLYIN.posterMobile || FLYIN.posterDesktop) : FLYIN.posterDesktop;
+  if (poster) { img.src = poster; if (source) source.srcset = poster; }
+  hero.classList.add('fly');
+  var dur = 0, cur = 0, target = 0, ready = false, raf = null;
+  function progress(){ var r = hero.getBoundingClientRect(), span = hero.offsetHeight - window.innerHeight;
+    return span > 0 ? Math.min(1, Math.max(0, -r.top / span)) : 1; }
+  function copyFade(p){ hero.style.setProperty('--copy', Math.min(1, Math.max(0, (p - .62) / .25)).toFixed(3)); }
+  function tick(){
+    raf = null;
+    var p = progress(); copyFade(p);
+    if (!ready) return;
+    target = p * Math.max(0, dur - 0.04);
+    cur += (target - cur) * 0.22;
+    if (Math.abs(target - cur) < 0.002) cur = target;
+    if (!vid.seeking && Math.abs(vid.currentTime - cur) > 0.001) vid.currentTime = cur;
+    if (cur !== target || vid.seeking) raf = requestAnimationFrame(tick);
+  }
+  function kick(){ if (!raf) raf = requestAnimationFrame(tick); }
+  window.addEventListener('scroll', kick, { passive: true });
+  window.addEventListener('resize', kick);
+  vid.addEventListener('seeked', function(){ hero.classList.add('painted'); kick(); });
+  window.addEventListener('touchstart', function prime(){ var pr = vid.play(); if (pr && pr.then) pr.then(function(){ vid.pause(); }).catch(function(){}); window.removeEventListener('touchstart', prime); }, { passive: true });
+  fetch(src).then(function(r){ if (!r.ok) throw new Error(r.status); return r.blob(); }).then(function(b){
+    vid.addEventListener('loadedmetadata', function(){ dur = vid.duration || 0; ready = dur > 0; cur = progress() * Math.max(0, dur - 0.04); vid.currentTime = cur; kick(); }, { once: true });
+    vid.src = URL.createObjectURL(b);
+    vid.load();
+  }).catch(function(){ hero.classList.remove('fly'); });
+  copyFade(progress());
+})();
+(function(){
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var NS = 'http://www.w3.org/2000/svg';
+  var $ = function(id){return document.getElementById(id)};
+
+  /* Nav: hover, focus or tap morphs the orb into the menu */
+  var nav=$('nav'), orb=$('orb');
+  function setOpen(v){nav.classList.toggle('open',v);orb.setAttribute('aria-expanded',v?'true':'false')}
+  var canHover = window.matchMedia && window.matchMedia('(hover: hover)').matches;
+  if(canHover){nav.addEventListener('mouseenter',function(){setOpen(true)});nav.addEventListener('mouseleave',function(){setOpen(false)})}
+  orb.addEventListener('click',function(){setOpen(!nav.classList.contains('open')); if(nav.classList.contains('open')){var a=nav.querySelector('.menu a'); if(a) a.focus()}});
+  nav.addEventListener('focusout',function(e){if(!nav.contains(e.relatedTarget)) setOpen(false)});
+  nav.addEventListener('keydown',function(e){if(e.key==='Escape'){setOpen(false);orb.focus()}});
+  document.querySelectorAll('.menu a').forEach(function(a){a.addEventListener('click',function(){setOpen(false)});a.addEventListener('focus',function(){setOpen(true)})});
+
+  /* Grain background: a polycrystalline film, drawn once per size */
+  var cv=$('grain'), cx=cv.getContext('2d');
+  function inkRGB(){var c=getComputedStyle(document.documentElement).getPropertyValue('--ink').trim();var m=c.match(/#?([0-9a-f]{6})/i);if(!m)return[30,27,22];var n=parseInt(m[1],16);return[n>>16&255,n>>8&255,n&255]}
+  function drawGrain(){
+    var W=cv.clientWidth,H=cv.clientHeight; if(!W||!H) return;
+    var dpr=Math.min(window.devicePixelRatio||1,2); cv.width=W*dpr; cv.height=H*dpr;
+    var S=3, w=Math.ceil(W/S), h=Math.ceil(H/S), cell=16;
+    var gx=Math.ceil(w/cell)+2, gy=Math.ceil(h/cell)+2, seeds=new Float32Array(gx*gy*2);
+    var r=1234567; function rnd(){r=(r*1103515245+12345)&0x7fffffff;return r/0x7fffffff}
+    for(var j=0;j<gy;j++)for(var i=0;i<gx;i++){var k=(j*gx+i)*2;seeds[k]=(i-1+0.1+0.8*rnd())*cell;seeds[k+1]=(j-1+0.1+0.8*rnd())*cell*1.25}
+    var id=new Int32Array(w*h);
+    for(var y=0;y<h;y++){var cyc=Math.floor(y/(cell*1.25))+1;for(var x=0;x<w;x++){var cxc=Math.floor(x/cell)+1,best=1e9,bi=0;
+      for(var dj=-1;dj<=1;dj++)for(var di=-1;di<=1;di++){var ii=cxc+di,jj=cyc+dj;if(ii<0||jj<0||ii>=gx||jj>=gy)continue;var k=(jj*gx+ii)*2,dx=seeds[k]-x,dy=seeds[k+1]-y,d=dx*dx+dy*dy;if(d<best){best=d;bi=jj*gx+ii}}
+      id[y*w+x]=bi}}
+    var off=document.createElement('canvas');off.width=w;off.height=h;var oc=off.getContext('2d'),img=oc.createImageData(w,h),c=inkRGB();
+    for(var p=0;p<w*h;p++){var x2=p%w,edge=(x2<w-1&&id[p]!==id[p+1])||(p+w<w*h&&id[p]!==id[p+w]);
+      var a=edge?34:0; if(!edge && (id[p]*2654435761>>>28)===3) a=6;
+      img.data[p*4]=c[0];img.data[p*4+1]=c[1];img.data[p*4+2]=c[2];img.data[p*4+3]=a}
+    oc.putImageData(img,0,0);cx.setTransform(1,0,0,1,0,0);cx.clearRect(0,0,cv.width,cv.height);cx.imageSmoothingEnabled=true;cx.drawImage(off,0,0,cv.width,cv.height);
+    /* fade toward the centre so the scene stays clear */
+    var g=cx.createRadialGradient(cv.width/2,cv.height/2,0,cv.width/2,cv.height/2,Math.max(cv.width,cv.height)*.55);
+    g.addColorStop(0,'rgba(0,0,0,1)');g.addColorStop(.55,'rgba(0,0,0,.6)');g.addColorStop(1,'rgba(0,0,0,0)');
+    cx.globalCompositeOperation='destination-out';cx.fillStyle=g;cx.fillRect(0,0,cv.width,cv.height);cx.globalCompositeOperation='source-over';
+  }
+  var rt; window.addEventListener('resize',function(){clearTimeout(rt);rt=setTimeout(drawGrain,200)});
+  if(window.matchMedia){var mq=window.matchMedia('(prefers-color-scheme: dark)');if(mq.addEventListener)mq.addEventListener('change',drawGrain)}
+  new MutationObserver(drawGrain).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+
+  /* Plasma background: glow from a source off the top-left corner, atoms streaming out across the page */
+  var pc=$('plasma'),px=pc.getContext('2d');
+  var PAL={nitrogen:[222,128,110]},glow='nitrogen';
+  var PW=0,PH=0,parts=[],inkC=inkRGB(),plasmaRun=false,plasmaVis=true,lastP=0;
+  function rgba(c,a){return 'rgba('+Math.round(c[0])+','+Math.round(c[1])+','+Math.round(c[2])+','+Math.max(0,a).toFixed(3)+')'}
+  function isDark(){return true}
+  function spawn(init){var a=(20+Math.random()*48)*Math.PI/180,sp=45+Math.random()*200;
+    var p={x:Math.random()*PW*.16-24,y:Math.random()*PH*.16-24,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,r:.6+Math.random()*1.7,hot:Math.random()<.2};
+    if(init){var k=Math.random()*7;p.x+=p.vx*k;p.y+=p.vy*k}return p}
+  function sizePlasma(){var d=Math.min(window.devicePixelRatio||1,1.5);PW=pc.clientWidth;PH=pc.clientHeight;if(!PW||!PH)return;
+    pc.width=PW*d;pc.height=PH*d;px.setTransform(d,0,0,d,0,0);inkC=inkRGB();
+    var n=Math.round(Math.min(240,Math.max(70,PW*PH/8000)));parts=[];for(var i=0;i<n;i++)parts.push(spawn(true))}
+  function drawPlasma(now,dt){
+    var c=PAL[glow],dark=isDark(),R=Math.hypot(PW,PH)*.95,br=.88+.12*Math.sin(now/1000*.7),A=(dark?.5:.62)*br;
+    px.clearRect(0,0,PW,PH);
+    px.globalCompositeOperation=dark?'lighter':'source-over';
+    var g=px.createRadialGradient(-PW*.04,-PH*.06,0,-PW*.04,-PH*.06,R);
+    g.addColorStop(0,rgba(c,A));g.addColorStop(.16,rgba(c,A*.62));g.addColorStop(.42,rgba(c,A*.24));g.addColorStop(.72,rgba(c,A*.07));g.addColorStop(1,rgba(c,0));
+    px.fillStyle=g;px.fillRect(0,0,PW,PH);
+    var hc=[c[0]+(255-c[0])*.65,c[1]+(255-c[1])*.65,c[2]+(255-c[2])*.65],core=px.createRadialGradient(0,0,0,0,0,Math.min(PW,PH)*.32);
+    core.addColorStop(0,rgba(hc,.75*br));core.addColorStop(1,rgba(hc,0));px.fillStyle=core;px.fillRect(0,0,PW,PH);
+    px.globalCompositeOperation='source-over';px.lineCap='round';
+    for(var i=0;i<parts.length;i++){var p=parts[i];
+      if(dt>0){ if(Math.random()<dt*.7){var ang=(Math.random()-.5)*.9,cs=Math.cos(ang),sn=Math.sin(ang),vx=p.vx*cs-p.vy*sn,vy=p.vx*sn+p.vy*cs;p.vx=vx*.9;p.vy=vy*.9}
+        p.x+=p.vx*dt;p.y+=p.vy*dt}
+      var dist=Math.hypot(p.x+PW*.04,p.y+PH*.06)/R;
+      if(p.x>PW+30||p.y>PH+30||dist>1||Math.hypot(p.vx,p.vy)<20){parts[i]=spawn(false);continue}
+      var al=Math.pow(1-dist,1.4),L2=.045;
+      px.strokeStyle=p.hot?rgba(hc,al*.95):rgba(inkC,al*.42);px.lineWidth=p.r;
+      px.beginPath();px.moveTo(p.x-p.vx*L2,p.y-p.vy*L2);px.lineTo(p.x,p.y);px.stroke();
+      px.fillStyle=p.hot?rgba(c,al):rgba(inkC,al*.6);px.beginPath();px.arc(p.x,p.y,p.r*.9,0,6.283);px.fill()}
+  }
+  function plasmaFrame(now){var dt=Math.min(.05,(now-lastP)/1000);lastP=now;drawPlasma(now,dt);
+    if(plasmaVis&&!reduce)requestAnimationFrame(plasmaFrame);else plasmaRun=false}
+  function plasmaCheck(vis){plasmaVis=vis;if(vis&&!plasmaRun&&!reduce){plasmaRun=true;lastP=performance.now();requestAnimationFrame(plasmaFrame)}}
+  function setGlow(k){glow=k; if(reduce)drawPlasma(performance.now(),0)}
+  var rp;window.addEventListener('resize',function(){clearTimeout(rp);rp=setTimeout(function(){sizePlasma();if(reduce)drawPlasma(performance.now(),0)},200)});
+  sizePlasma();setGlow(glow);if(reduce)drawPlasma(performance.now(),0);
+
+  /* Scene: valley geometry */
+  var ground=$('groundFill'),contour=$('contour'),vtitle=$('vtitle'),failsG=$('fails');
+  /* Why lab-to-fab fails. s = the step that answers it. Labels sit in fixed columns; leaders follow the slope. */
+  var FAILS=[
+    {side:-1,t:.22,ly:334,s:0,title:'Not manufacturable',d:['Elements, precursors or heat','a fab will not accept']},
+    {side:-1,t:.52,ly:404,s:2,title:'Lost in the device',d:['Gains on blanket film that','vanish in the real stack']},
+    {side:-1,t:.82,ly:474,s:4,title:'Integration failure',d:['Breaks at interfaces, under','heat, or at wafer scale']},
+    {side:1,t:.40,ly:364,s:1,title:'Run-to-run drift',d:['Process details no written','SOP ever captured']},
+    {side:1,t:.72,ly:444,s:3,title:'Tool-to-tool shift',d:['Same recipe, new chamber,','different film']}];
+  function el(tag,attrs,parent){var e=document.createElementNS(NS,tag);for(var k in attrs)e.setAttribute(k,attrs[k]);if(parent)parent.appendChild(e);return e}
+  FAILS.forEach(function(f){var g=el('g',{'class':'fail'},failsG),lx=f.side<0?268:732,anc=f.side<0?'end':'start';
+    f.lx=lx;f.ld=el('line',{'class':'ld'},g);f.c=el('circle',{'class':'mk',r:6},g);
+    var t=el('text',{'class':'t',x:lx,y:f.ly,'text-anchor':anc},g);t.textContent=f.title;
+    var ds=el('text',{'class':'ds','text-anchor':anc},g);
+    f.d.forEach(function(line,i){var sp=el('tspan',{x:lx,y:f.ly+22+i*19},ds);sp.textContent=line});
+    f.g=g});
+  var depth=180;
+  function failPoint(f,d){return{x:f.side<0?300+200*f.t:700-200*f.t,y:300+d*f.t}}
+  function setValley(d){depth=d;
+    ground.setAttribute('d','M0 300 H300 L500 '+(300+d)+' L700 300 H1000 V560 H0 Z');
+    contour.setAttribute('d','M0 300 H300 L500 '+(300+d)+' L700 300 H1000');
+    vtitle.setAttribute('y',544);
+    FAILS.forEach(function(f){var p=failPoint(f,d);f.c.setAttribute('cx',p.x);f.c.setAttribute('cy',p.y);
+      f.ld.setAttribute('x1',p.x);f.ld.setAttribute('y1',p.y);f.ld.setAttribute('x2',f.lx-f.side*8);f.ld.setAttribute('y2',f.ly-7)})}
+  setValley(180);
+
+  /* Hero loop */
+  var route=$('route'),routeLbl=$('routeLbl'),atomsG=$('atoms'),fab=$('fabfilm').querySelectorAll('rect');
+  var L=route.getTotalLength(); route.style.strokeDasharray=L; route.style.strokeDashoffset=L;
+  function mk(tag,attrs){var e=document.createElementNS(NS,tag);for(var k in attrs)e.setAttribute(k,attrs[k]);atomsG.appendChild(e);return e}
+  var fallers=FAILS.map(function(){return{a:mk('circle',{r:7,fill:'var(--ink)',opacity:0}),ring:mk('circle',{r:7,fill:'none',stroke:'var(--fail)','stroke-width':2,opacity:0})}});
+  var leapers=[0,1,2].map(function(){var trail=[0,1,2].map(function(j){return mk('circle',{r:3+j,fill:'var(--ink)',opacity:0})});return{trail:trail,a:mk('circle',{r:7,fill:'var(--ink)',opacity:0})}});
+  var T=12,t0=performance.now(),mode='hero',raf=null;
+  function ease(k){return k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2}
+  function heroFrame(now){
+    var t=((now-t0)/1000)%T, fade=t>11.2?Math.max(0,1-(t-11.2)/.8):1;
+    FAILS.forEach(function(f,i){var u=t-i*.75,A=fallers[i],p=failPoint(f,depth),hot=false;
+      if(u<0||u>2.8){A.a.setAttribute('opacity',0);A.ring.setAttribute('opacity',0)}
+      else if(u<.7){A.a.setAttribute('cx',210+90*(u/.7));A.a.setAttribute('cy',292);A.a.setAttribute('opacity',fade);A.ring.setAttribute('opacity',0)}
+      else if(u<1.6){var k=(u-.7)/.9;A.a.setAttribute('cx',300+(p.x-300)*k);A.a.setAttribute('cy',292+(p.y-8-292)*k*k);A.a.setAttribute('opacity',fade)}
+      else{var k2=(u-1.6)/1.2;hot=true;A.a.setAttribute('cx',p.x);A.a.setAttribute('cy',p.y-8);A.a.setAttribute('opacity',Math.max(0,1-k2*1.4)*fade);
+        A.ring.setAttribute('cx',p.x);A.ring.setAttribute('cy',p.y-8);A.ring.setAttribute('r',7+20*k2);A.ring.setAttribute('opacity',(1-k2)*fade)}
+      f.g.classList.toggle('hot',hot)});
+    var rk=Math.min(1,Math.max(0,(t-5.4)/1.1)); route.style.strokeDashoffset=L*(1-ease(rk)); route.style.opacity=fade;
+    routeLbl.style.opacity=Math.min(1,Math.max(0,(t-6.2)/.5))*fade;
+    var landed=0;
+    leapers.forEach(function(Lp,j){var u=(t-(6.8+j*1.1))/1.5;
+      if(u<0||u>1){Lp.a.setAttribute('opacity',0);Lp.trail.forEach(function(c){c.setAttribute('opacity',0)}); if(u>1)landed++; return}
+      var k=ease(u),pt=route.getPointAtLength(L*k);Lp.a.setAttribute('cx',pt.x);Lp.a.setAttribute('cy',pt.y);Lp.a.setAttribute('opacity',fade);
+      Lp.trail.forEach(function(c,m){var kk=Math.max(0,k-(.09*(3-m))),q=route.getPointAtLength(L*kk);c.setAttribute('cx',q.x);c.setAttribute('cy',q.y);c.setAttribute('opacity',kk>0?(.18+.14*m)*fade:0)})});
+    fab.forEach(function(r,j){r.setAttribute('opacity',j<landed?fade:0)});
+    if(mode==='hero') raf=requestAnimationFrame(heroFrame);
+  }
+  function heroStatic(){FAILS.forEach(function(f,i){fallers[i].a.setAttribute('opacity',0);fallers[i].ring.setAttribute('opacity',0);f.g.classList.remove('hot')});
+    leapers.forEach(function(Lp){Lp.a.setAttribute('opacity',0);Lp.trail.forEach(function(c){c.setAttribute('opacity',0)})});
+    route.style.strokeDashoffset=0;route.style.opacity=1;routeLbl.style.opacity=1;fab.forEach(function(r){r.setAttribute('opacity',1)})}
+
+  /* Scroll: hero -> five steps, valley fills as each step lands */
+  var shots=document.querySelectorAll('.shot'),journey=$('journey'),stage=$('stage'),steps=document.querySelectorAll('.step'),rail=document.querySelectorAll('.rail span'),ovs=document.querySelectorAll('.ov');
+  var cur=-2;
+  function update(){
+    var rect=journey.getBoundingClientRect(),span=journey.offsetHeight-window.innerHeight;
+    plasmaCheck(rect.bottom>0);
+    var p=Math.min(1,Math.max(0,-rect.top/span)),s=p<.1?-1:Math.min(4,Math.floor((p-.1)/.17));
+    var fill=Math.min(1,Math.max(0,(p-.1)/.85));
+    setValley(180*(1-.86*fill));
+    if(s!==cur){cur=s;
+      stage.classList.toggle('steps',s>=0);
+      steps.forEach(function(el,i){el.classList.toggle('on',i===s)});
+      shots.forEach(function(el,i){el.classList.toggle('on',i===Math.max(0,s))});
+      rail.forEach(function(el,i){el.classList.toggle('on',i<=s)});
+      ovs.forEach(function(el){el.classList.toggle('on',+el.getAttribute('data-s')===s)});
+      FAILS.forEach(function(f){f.g.classList.toggle('done',s>=0&&s>=f.s)});
+      vtitle.textContent=s>=4?'THE VALLEY, CROSSED':'THE VALLEY OF DEATH';
+      vtitle.style.fill=s>=4?'var(--accent)':'';
+      if(s>=0){mode='steps';if(raf)cancelAnimationFrame(raf);raf=null;heroStatic()}
+      else{mode='hero'; if(reduce){heroStatic()} else if(!raf){t0=performance.now();raf=requestAnimationFrame(heroFrame)}}
+    }
+  }
+  var ticking=false;
+  window.addEventListener('scroll',function(){if(!ticking){ticking=true;requestAnimationFrame(function(){ticking=false;update()})}},{passive:true});
+  window.addEventListener('resize',update);
+  drawGrain(); update();
+})();
+</script>
+
+</body>
+</html>
